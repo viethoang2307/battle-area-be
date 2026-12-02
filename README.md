@@ -1,6 +1,6 @@
 # Battle Area backend
 
-Backend Java cho game Battle Arena, khởi tạo với Spring Boot và Maven. Dự án đã có dependency WebSocket; endpoint, quản lý phòng và logic game sẽ được phát triển tiếp.
+Backend Java cho game Battle Arena, khởi tạo với Spring Boot và Maven. Dự án có service quản lý phòng trong bộ nhớ và dependency WebSocket; endpoint và logic game sẽ được phát triển tiếp.
 
 ## Yêu cầu
 
@@ -28,9 +28,10 @@ java -jar target/battle-area-be-0.1.0-SNAPSHOT.jar
 - `config`: cấu hình Spring và kết nối.
 - `websocket`: xử lý kết nối, session và gửi nhận message WebSocket.
 - `service`: điều phối phòng và trận đấu.
+- `exception`: các lỗi nghiệp vụ của game và phòng chơi.
 - `dto`: dữ liệu request, response và message WebSocket.
 - `game`: game loop, luật chơi và va chạm.
 - `model`: trạng thái phòng, người chơi và trận đấu.
 - `src/test/java`: kiểm thử ứng dụng.
 
-Các package hiện là bộ khung; endpoint và logic game chưa được triển khai. MVP dự kiến lưu trạng thái phòng và trận trong bộ nhớ, với server quyết định trạng thái game.
+`RoomService` hỗ trợ tạo, tìm, vào, rời phòng và thay đổi trạng thái sẵn sàng. Phòng chỉ tồn tại trong bộ nhớ và mất khi ứng dụng khởi động lại. Endpoint và logic game chưa được triển khai; server sẽ quyết định trạng thái game.
