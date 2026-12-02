@@ -1,3 +1,3 @@
-/** Players, projectiles and game state. */
+/** Room, player and game state. */
 package dev.battlearena.model;
 

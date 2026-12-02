@@ -25,8 +25,12 @@ java -jar target/battle-area-be-0.1.0-SNAPSHOT.jar
 
 ## Cấu trúc
 
-- `network`: kết nối WebSocket, session và message.
-- `room`: quản lý phòng và command.
+- `config`: cấu hình Spring và kết nối.
+- `websocket`: xử lý kết nối, session và gửi nhận message WebSocket.
+- `service`: điều phối phòng và trận đấu.
+- `dto`: dữ liệu request, response và message WebSocket.
 - `game`: game loop, luật chơi và va chạm.
-- `model`: người chơi, projectile và trạng thái game.
+- `model`: trạng thái phòng, người chơi và trận đấu.
 - `src/test/java`: kiểm thử ứng dụng.
+
+Các package hiện là bộ khung; endpoint và logic game chưa được triển khai. MVP dự kiến lưu trạng thái phòng và trận trong bộ nhớ, với server quyết định trạng thái game.
