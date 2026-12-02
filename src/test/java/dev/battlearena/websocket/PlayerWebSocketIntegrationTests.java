@@ -31,6 +31,42 @@ class PlayerWebSocketIntegrationTests {
     private final JsonMapper mapper = JsonMapper.builder().build();
 
     @Test
+    void hostStartsGameForAllReadyPlayers() throws Exception {
+        var a = new LinkedBlockingQueue<String>();
+        var b = new LinkedBlockingQueue<String>();
+        WebSocket host = connect(a);
+        WebSocket guest = connect(b);
+        try {
+            host.sendText("{\"type\":\"REGISTER\",\"payload\":{\"displayName\":\"Host\"}}", true).join();
+            next(a);
+            guest.sendText("{\"type\":\"REGISTER\",\"payload\":{\"displayName\":\"Guest\"}}", true).join();
+            next(b);
+            host.sendText("{\"type\":\"CREATE_ROOM\",\"payload\":{\"maxPlayers\":2}}", true).join();
+            String roomId = next(a).path("payload").path("id").asString();
+            guest.sendText("{\"type\":\"JOIN_ROOM\",\"payload\":{\"roomId\":\"" + roomId + "\"}}", true).join();
+            next(a); next(b);
+            assertError(guest, b, "{\"type\":\"START_GAME\"}", "NOT_ROOM_HOST");
+            assertError(host, a, "{\"type\":\"START_GAME\"}", "PLAYERS_NOT_READY");
+            host.sendText("{\"type\":\"SET_READY\",\"payload\":{\"ready\":true}}", true).join();
+            next(a); next(b);
+            guest.sendText("{\"type\":\"SET_READY\",\"payload\":{\"ready\":true}}", true).join();
+            next(a); next(b);
+            host.sendText("{\"type\":\"START_GAME\"}", true).join();
+            JsonNode first = next(a);
+            JsonNode second = next(b);
+            assertEquals("GAME_STARTED", first.path("type").asString());
+            assertEquals(first, second);
+            assertEquals("IN_GAME", first.path("payload").path("status").asString());
+            assertEquals(2, first.path("payload").path("gameState").path("players").size());
+            host.sendClose(WebSocket.NORMAL_CLOSURE, "done").get(5, TimeUnit.SECONDS);
+            assertFalse(next(b).path("payload").path("players").get(0).path("connected").booleanValue());
+        } finally {
+            if (!host.isOutputClosed()) host.sendClose(WebSocket.NORMAL_CLOSURE, "done").join();
+            guest.sendClose(WebSocket.NORMAL_CLOSURE, "done").join();
+        }
+    }
+
+    @Test
     void roomMembersReceiveUpdatesAndDisconnectTransfersHost() throws Exception {
         var hostMessages = new LinkedBlockingQueue<String>();
         var guestMessages = new LinkedBlockingQueue<String>();

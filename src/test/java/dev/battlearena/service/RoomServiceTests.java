@@ -21,6 +21,27 @@ class RoomServiceTests {
     }
 
     @Test
+    void startsOnlyWhenHostAndAllPlayersAreReady() {
+        var room = service.createRoom(player("host"), 2);
+        assertCode(NOT_ENOUGH_PLAYERS, () -> service.startGame(room.id(), "host"));
+        service.joinRoom(room.id(), player("guest"));
+        assertCode(NOT_ROOM_HOST, () -> service.startGame(room.id(), "guest"));
+        assertCode(PLAYERS_NOT_READY, () -> service.startGame(room.id(), "host"));
+        service.setReady(room.id(), "host", true);
+        service.setReady(room.id(), "guest", true);
+        var started = service.startGame(room.id(), "host");
+        assertEquals(RoomStatus.IN_GAME, started.status());
+        assertEquals(0, started.gameState().tick());
+        assertEquals(2, started.gameState().players().size());
+        assertEquals(100, started.gameState().players().get("host").health());
+        assertNotEquals(started.gameState().players().get("host").position(), started.gameState().players().get("guest").position());
+        assertCode(ROOM_NOT_WAITING, () -> service.startGame(room.id(), "host"));
+        assertFalse(service.disconnectPlayer(room.id(), "host").players().get(0).connected());
+        assertNull(service.disconnectPlayer(room.id(), "guest"));
+        assertCode(ROOM_NOT_FOUND, () -> service.findRoom(room.id()));
+    }
+
+    @Test
     void managesWaitingRoomAndImmutableSnapshots() {
         var original = service.createRoom(player("host"), 3);
         assertEquals(RoomStatus.WAITING, original.status());

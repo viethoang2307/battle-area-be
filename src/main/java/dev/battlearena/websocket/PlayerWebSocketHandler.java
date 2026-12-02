@@ -41,7 +41,7 @@ public class PlayerWebSocketHandler extends TextWebSocketHandler {
                 sessions.remove(player.id());
             }
             if (player != null && roomId != null) {
-                Room updated = roomService.leaveRoom(roomId, player.id());
+                Room updated = roomService.disconnectPlayer(roomId, player.id());
                 if (updated != null) {
                     broadcast(updated);
                 }
@@ -74,7 +74,20 @@ public class PlayerWebSocketHandler extends TextWebSocketHandler {
             case "JOIN_ROOM" -> joinRoom(session, root);
             case "SET_READY" -> setReady(session, root);
             case "LEAVE_ROOM" -> leaveRoom(session);
+            case "START_GAME" -> startGame(session);
             default -> sendError(session, "UNKNOWN_TYPE", "Unsupported message type");
+        }
+    }
+
+    private void startGame(WebSocketSession session) throws IOException {
+        Player player = requirePlayer(session);
+        if (player == null) return;
+        String roomId = requireRoom(session);
+        if (roomId == null) return;
+        try {
+            broadcast(roomService.startGame(roomId, player.id()), "GAME_STARTED");
+        } catch (RoomException ex) {
+            sendError(session, ex.getCode().name(), ex.getMessage());
         }
     }
 
@@ -157,6 +170,10 @@ public class PlayerWebSocketHandler extends TextWebSocketHandler {
     }
 
     private void broadcast(Room room) {
+        broadcast(room, "ROOM_UPDATED");
+    }
+
+    private void broadcast(Room room, String type) {
         var failed = new ArrayList<WebSocketSession>();
         for (Player player : room.players()) {
             WebSocketSession target = sessions.get(player.id());
@@ -166,7 +183,7 @@ public class PlayerWebSocketHandler extends TextWebSocketHandler {
                 continue;
             }
             try {
-                send(target, "ROOM_UPDATED", room);
+                send(target, type, room);
             } catch (IOException | IllegalStateException ex) {
                 failed.add(target);
             }

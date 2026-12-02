@@ -4,7 +4,7 @@ package dev.battlearena.exception;
 public class RoomException extends RuntimeException {
     public enum Code {
         INVALID_ARGUMENT, ROOM_NOT_FOUND, ROOM_FULL, PLAYER_ALREADY_IN_ROOM,
-        PLAYER_NOT_IN_ROOM, ROOM_NOT_WAITING
+        PLAYER_NOT_IN_ROOM, ROOM_NOT_WAITING, NOT_ROOM_HOST, NOT_ENOUGH_PLAYERS, PLAYERS_NOT_READY
     }
 
     private final Code code;

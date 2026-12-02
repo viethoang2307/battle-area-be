@@ -2,6 +2,10 @@ package dev.battlearena.service;
 
 import dev.battlearena.exception.RoomException;
 import dev.battlearena.model.Player;
+import dev.battlearena.model.PlayerState;
+import dev.battlearena.model.Position;
+import dev.battlearena.model.GameState;
+import dev.battlearena.model.GameStatus;
 import dev.battlearena.model.Room;
 import dev.battlearena.model.RoomStatus;
 import org.springframework.stereotype.Service;
@@ -81,6 +85,52 @@ public class RoomService {
         List<Player> players = new ArrayList<>(room.players());
         Player player = players.get(index);
         players.set(index, new Player(player.id(), player.displayName(), ready, player.connected()));
+        Room updated = copyRoom(room, room.hostPlayerId(), players);
+        rooms.put(roomId, updated);
+        return updated;
+    }
+
+    /** Starts a match on a provisional 1000 by 1000 map. */
+    public synchronized Room startGame(String roomId, String playerId) {
+        Room room = requireRoom(roomId);
+        requireWaiting(room);
+        playerIndex(room, playerId);
+        if (!room.hostPlayerId().equals(playerId)) {
+            throw new RoomException(NOT_ROOM_HOST, "Only the host can start the game");
+        }
+        if (room.players().size() < 2) {
+            throw new RoomException(NOT_ENOUGH_PLAYERS, "At least two players are required");
+        }
+        if (room.players().stream().anyMatch(player -> !player.ready())) {
+            throw new RoomException(PLAYERS_NOT_READY, "All players must be ready");
+        }
+        Map<String, PlayerState> states = new HashMap<>();
+        for (int i = 0; i < room.players().size(); i++) {
+            Player player = room.players().get(i);
+            double angle = 2 * Math.PI * i / room.players().size();
+            Position position = new Position(500 + 300 * Math.cos(angle), 500 + 300 * Math.sin(angle));
+            states.put(player.id(), new PlayerState(player.id(), position, 0, 100, null));
+        }
+        GameState game = new GameState(UUID.randomUUID().toString(), GameStatus.RUNNING, 0,
+                states, List.of(), null, "default");
+        Room updated = new Room(room.id(), room.hostPlayerId(), room.players(), room.maxPlayers(), RoomStatus.IN_GAME, game);
+        rooms.put(roomId, updated);
+        return updated;
+    }
+
+    /** Removes a waiting player; during a match records disconnection without deciding its outcome. */
+    public synchronized Room disconnectPlayer(String roomId, String playerId) {
+        Room room = requireRoom(roomId);
+        if (room.status() == RoomStatus.WAITING) return leaveRoom(roomId, playerId);
+        int index = playerIndex(room, playerId);
+        List<Player> players = new ArrayList<>(room.players());
+        Player player = players.get(index);
+        players.set(index, new Player(player.id(), player.displayName(), player.ready(), false));
+        if (players.stream().noneMatch(Player::connected)) {
+            rooms.remove(roomId);
+            players.forEach(member -> playerRooms.remove(member.id()));
+            return null;
+        }
         Room updated = copyRoom(room, room.hostPlayerId(), players);
         rooms.put(roomId, updated);
         return updated;

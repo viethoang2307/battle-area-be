@@ -34,7 +34,7 @@ java -jar target/battle-area-be-0.1.0-SNAPSHOT.jar
 - `model`: trạng thái phòng, người chơi và trận đấu.
 - `src/test/java`: kiểm thử ứng dụng.
 
-`RoomService` hỗ trợ tạo, tìm, vào, rời phòng và thay đổi trạng thái sẵn sàng. Phòng chỉ tồn tại trong bộ nhớ và mất khi ứng dụng khởi động lại. Logic bắt đầu trận và game chưa được triển khai.
+`RoomService` hỗ trợ quản lý phòng chờ và tạo trạng thái khi bắt đầu trận. Phòng chỉ tồn tại trong bộ nhớ và mất khi ứng dụng khởi động lại. Game loop và luật chơi chưa được triển khai.
 
 ## WebSocket
 
@@ -63,5 +63,9 @@ Sau đó client có thể gửi:
 ```
 
 Khi vào phòng hoặc thay đổi sẵn sàng, mọi thành viên nhận `ROOM_UPDATED` với trạng thái phòng trong `payload`. Khi rời phòng, client nhận `ROOM_LEFT` với `payload.roomId`; các thành viên còn lại nhận `ROOM_UPDATED`. Ngắt kết nối cũng làm người chơi rời phòng chờ và thông báo các thành viên còn lại. Chủ phòng được chuyển cho người còn lại vào sớm nhất; phòng trống được xóa.
+
+Chủ phòng gửi `{"type":"START_GAME"}` khi có ít nhất hai người và tất cả đã sẵn sàng. Mọi thành viên nhận `GAME_STARTED` với trạng thái phòng và `gameState` ban đầu; lỗi gồm `NOT_ROOM_HOST`, `NOT_ENOUGH_PLAYERS`, `PLAYERS_NOT_READY` và `ROOM_NOT_WAITING`.
+
+Trạng thái ban đầu dùng bản đồ tạm `default` kích thước 1000 × 1000, người chơi được đặt đều trên đường tròn tâm (500, 500), bán kính 300, với 100 máu. Chưa có game loop, giới hạn va chạm hoặc xử lý thắng thua. Nếu mất kết nối trong trận, người chơi được đánh dấu `connected: false`, những người còn lại nhận `ROOM_UPDATED`; chưa hỗ trợ kết nối lại. Phòng được xóa khi tất cả ngắt kết nối.
 
 Message sai trả về `{"type":"ERROR","payload":{"code":"...","message":"..."}}`. Các mã lỗi gồm `INVALID_MESSAGE`, `INVALID_DISPLAY_NAME`, `UNKNOWN_TYPE`, `ALREADY_REGISTERED`, `NOT_REGISTERED`, `NOT_IN_ROOM` và các mã lỗi từ `RoomService` như `ROOM_NOT_FOUND`, `ROOM_FULL`, `INVALID_ARGUMENT`, `PLAYER_ALREADY_IN_ROOM`. Chưa có xác thực; cấu hình hiện dùng chính sách same-origin mặc định của Spring cho client trình duyệt.
