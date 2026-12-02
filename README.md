@@ -1,6 +1,27 @@
 # Battle Area backend
 
-Project Java cho game Battle Arena. Đây là bộ khung ban đầu; chưa có server WebSocket hoặc logic game.
+Backend Java cho game Battle Arena, khởi tạo với Spring Boot và Maven. Dự án đã có dependency WebSocket; endpoint, quản lý phòng và logic game sẽ được phát triển tiếp.
+
+## Yêu cầu
+
+- JDK 17 trở lên
+- Maven 3.6.3 trở lên
+
+## Chạy ứng dụng
+
+```powershell
+mvn spring-boot:run
+```
+
+Server mặc định chạy tại `http://localhost:8080`. Có thể đổi cổng qua biến môi trường `SERVER_PORT`.
+
+Chạy kiểm thử và đóng gói:
+
+```powershell
+mvn test
+mvn package
+java -jar target/battle-area-be-0.1.0-SNAPSHOT.jar
+```
 
 ## Cấu trúc
 
@@ -8,16 +29,4 @@ Project Java cho game Battle Arena. Đây là bộ khung ban đầu; chưa có s
 - `room`: quản lý phòng và command.
 - `game`: game loop, luật chơi và va chạm.
 - `model`: người chơi, projectile và trạng thái game.
-- `src/test/java`: nơi đặt kiểm thử.
-
-## Chạy thử
-
-Cần JDK 17 trở lên. Nếu đã cài Maven, chạy `mvn compile`. Hiện chưa chọn framework WebSocket; việc lựa chọn và bổ sung dependency sẽ thực hiện ở bước tiếp theo.
-
-Không cần Maven để thử bộ khung:
-
-```powershell
-javac -d target/classes src/main/java/dev/battlearena/Application.java
-java -cp target/classes dev.battlearena.Application
-```
-
+- `src/test/java`: kiểm thử ứng dụng.
